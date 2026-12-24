@@ -543,7 +543,11 @@ document.getElementById('copyListBtn').onclick = () => {
 loadLocalVote();
 renderProfiles();
 renderDrinks();
-if (IS_ADMIN) showTab(true);
+if (!IS_ADMIN) {
+  document.querySelector('.tabs').classList.add('hidden');
+} else {
+  showTab(true);
+}
 </script>
 </body>
 </html>
