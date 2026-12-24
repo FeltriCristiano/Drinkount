@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drinkount — Capodanno</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --muted: #94a3b8; --text: #f8fafc;
+      --accent: #38bdf8; --accent-2: #22c55e; --warn: #f59e0b; --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.45;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; padding: 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.4rem; }
+    .sub { color: var(--muted); font-size: 0.88rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab {
+      flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; margin-bottom: 14px;
+    }
+    label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 6px; }
+    input[type="text"], input[type="number"], textarea, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.95rem;
+    }
+    .profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; }
+    .pill {
+      padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: #0f172a;
+      color: var(--text); cursor: pointer; text-align: center; font-size: 0.85rem;
+    }
+    .pill strong { display: block; font-size: 0.9rem; }
+    .pill.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.16); }
+    .drinks { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+    .drink {
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: #0f172a;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; cursor: pointer;
+    }
+    .drink.active { border-color: var(--accent-2); background: rgba(34, 197, 94, 0.12); }
+    .drink.disabled { opacity: 0.4; pointer-events: none; }
+    .badge {
+      font-size: 0.72rem; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border);
+      color: var(--muted); user-select: none;
+    }
+    .drink.active .badge { background: var(--accent-2); color: #052e16; border-color: var(--accent-2); font-weight: 700; }
+    .btn {
+      padding: 11px 16px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; font-size: 0.95rem;
+    }
+    .btn-primary { background: var(--accent); color: #0b1120; width: 100%; }
+    .btn-sec { background: #334155; color: var(--text); }
+    .btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; padding: 5px 9px; font-size: 0.8rem; }
+    .banner {
+      padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 0.88rem;
+      background: rgba(56, 189, 248, 0.14); border: 1px solid var(--accent);
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .row:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .hidden { display: none; }
+    .ok-msg { color: #86efac; font-weight: 600; margin-top: 8px; }
+    .err-msg { color: #fca5a5; font-weight: 600; margin-top: 8px; }
+    @media (max-width: 520px) { .grid-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Drinkount</h1>
+      <div class="sub">Festa: <strong id="partyLabel"></strong></div>
+    </div>
+    <button class="btn btn-sec" id="copyWaBtn" type="button">Copia link WhatsApp</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" id="tabVote" type="button">Vota</button>
+    <button class="tab" id="tabAdmin" type="button">Dashboard Spesa</button>
+  </div>
+
+  <!-- VISTA VOTO -->
+  <section id="viewVote">
+    <div id="editBanner" class="banner hidden">
+      Hai già inviato un voto da questo dispositivo: puoi modificarlo qui sotto.
+      <a href="#" id="newPersonLink" style="color:var(--accent);font-weight:600;margin-left:6px;">Compila per un'altra persona</a>
+    </div>
+
+    <div class="card">
+      <label for="nomeInput">Nome (es. Marco R.)</label>
+      <input id="nomeInput" type="text" placeholder="Scrivi il tuo nome..." />
+    </div>
+
+    <div class="card">
+      <label>Quanto pensi di bere?</label>
+      <div class="profiles" id="profilesBox"></div>
+    </div>
+
+    <div class="card">
+      <label>Cosa vuoi bere? <span class="muted">(tocca una volta per 1x, una seconda per 2x ★ preferito)</span></label>
+      <div class="drinks" id="drinksBox"></div>
+    </div>
+
+    <div class="card">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:10px;">
+        <input id="brindisiCheck" type="checkbox" checked />
+        Partecipo al brindisi di mezzanotte (+1 calice spumante)
+      </label>
+      <label for="noteInput">Note o preferenze specifiche (opzionale)</label>
+      <textarea id="noteInput" rows="2" placeholder="Es. solo Campari vero, zero ghiaccio, ecc."></textarea>
+    </div>
+
+    <button class="btn btn-primary" id="submitBtn" type="button">Invia il mio voto</button>
+    <div id="voteMsg"></div>
+  </section>
+
+  <!-- VISTA ADMIN -->
+  <section id="viewAdmin" class="hidden">
+    <div class="card">
+      <div class="grid-3">
+        <div>
+          <label for="targetN">Totale invitati attesi</label>
+          <input id="targetN" type="number" min="1" max="200" value="24" />
+        </div>
+        <div>
+          <label for="ciLevel">Intervallo di confidenza</label>
+          <select id="ciLevel">
+            <option value="0.80">80% (P10 – P90)</option>
+            <option value="0.90" selected>90% (P5 – P95)</option>
+            <option value="0.95">95% (P2.5 – P97.5)</option>
+          </select>
+        </div>
+        <div>
+          <label for="corrLevel">Correlazione serata (%)</label>
+          <input id="corrLevel" type="number" min="0" max="40" value="15" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <button class="btn btn-sec" id="refreshBtn" type="button">Aggiorna voti dal Sheet</button>
+        <button class="btn btn-sec" id="copyListBtn" type="button">Copia lista spesa per WhatsApp</button>
+      </div>
+      <div id="adminStatus" class="muted" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <label>Lista della spesa stimata (Monte Carlo, 5.000 iterazioni)</label>
+      <div id="shoppingList" class="muted">Carica i voti per generare la spesa.</div>
+    </div>
+
+    <div class="card">
+      <label>Partecipanti che hanno votato (<span id="voteCount">0</span>)</label>
+      <div id="participantsList" class="muted">Nessun voto ancora.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+// ==================== CONFIGURAZIONE ====================
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzBsUyqxlqN6lNTboDCB_bM1pO40ZGpd-YWdsTRe5n1cuYZf6CCHakF2PawPAR8ugbz/exec';
+
+const params = new URLSearchParams(location.search);
+const PARTY_ID = (params.get('party') || 'capodanno2026').trim();
+const IS_ADMIN = params.get('admin') === '1';
+
+document.getElementById('partyLabel').textContent = PARTY_ID;
+
+const PROFILES = [
+  { id: 'astemio', label: 'Astemio / Soft', desc: '2–4 bibite', min: 2, mode: 3, max: 4, onlySoft: true },
+  { id: 'tranqui', label: 'Tranqui', desc: '1–2 drink', min: 1, mode: 1.5, max: 2 },
+  { id: 'standard', label: 'Standard', desc: '3–5 drink', min: 3, mode: 4, max: 5 },
+  { id: 'carico', label: 'Carico', desc: '6–8 drink', min: 6, mode: 7, max: 8 },
+  { id: 'sfrenato', label: 'Senza freni', desc: '9–12 drink', min: 9, mode: 10, max: 12 }
+];
+
+const DRINKS = [
+  { id: 'gintonic', name: 'Gin Tonic', ing: { gin: 50, tonica: 150 } },
+  { id: 'spritz', name: 'Spritz', ing: { prosecco: 90, aperol: 60, soda: 30 } },
+  { id: 'moscow', name: 'Moscow Mule', ing: { vodka: 50, gingerbeer: 150 } },
+  { id: 'negroni', name: 'Negroni', ing: { gin: 30, campari: 30, vermouth: 30 } },
+  { id: 'cubalibre', name: 'Cuba Libre', ing: { rum: 50, cola: 150 } },
+  { id: 'cocamontenegro', name: 'Coca e Montenegro', ing: { montenegro: 50, cola: 150 } },
+  { id: 'vodkaredbull', name: 'Vodka Redbull', ing: { vodka: 50, redbull: 250 } },
+  { id: 'jagerbomb', name: 'Jäger Bomb', ing: { jager: 40, redbull: 125 } },
+  { id: 'birra', name: 'Birra', ing: { birra: 330 } },
+  { id: 'vinorosso', name: 'Vino Rosso', ing: { vinorosso: 150 } },
+  { id: 'vinobianco', name: 'Vino Bianco', ing: { vinobianco: 150 } },
+  { id: 'prosecco', name: 'Prosecco / Bollicine', ing: { prosecco: 125 } },
+  { id: 'analcolici', name: 'Analcolici / Bibite', ing: { bibite: 250 }, soft: true }
+];
+
+const INGREDIENTS = {
+  gin: { name: 'Gin', size: 700, unit: 'bott. 700 ml', cat: 'Distillati & Liquori' },
+  vodka: { name: 'Vodka', size: 700, unit: 'bott. 700 ml', cat: 'Distillati & Liquori' },
+  rum: { name: 'Rum', size: 700, unit: 'bott. 700 ml', cat: 'Distillati & Liquori' },
+  aperol: { name: 'Aperol', size: 700, unit: 'bott. 700 ml', cat: 'Distillati & Liquori' },
+  campari: { name: 'Campari', size: 700, unit: 'bott. 700 ml', cat: 'Distillati & Liquori' },
+  vermouth: { name: 'Vermouth rosso', size: 750, unit: 'bott. 750 ml', cat: 'Distillati & Liquori' },
+  montenegro: { name: 'Amaro Montenegro', size: 700, unit: 'bott. 700 ml', cat: 'Distillati & Liquori' },
+  jager: { name: 'Jägermeister', size: 700, unit: 'bott. 700 ml', cat: 'Distillati & Liquori' },
+  prosecco: { name: 'Prosecco / Spumante', size: 750, unit: 'bott. 750 ml', cat: 'Vini & Birre' },
+  vinorosso: { name: 'Vino Rosso', size: 750, unit: 'bott. 750 ml', cat: 'Vini & Birre' },
+  vinobianco: { name: 'Vino Bianco', size: 750, unit: 'bott. 750 ml', cat: 'Vini & Birre' },
+  birra: { name: 'Birra (lattine/bott.)', size: 330, unit: 'unità 330 ml', cat: 'Vini & Birre' },
+  tonica: { name: 'Acqua Tonica', size: 1000, unit: 'bott. 1 L', cat: 'Mixer cocktail' },
+  soda: { name: 'Soda / Acqua frizzante', size: 1500, unit: 'bott. 1,5 L', cat: 'Mixer cocktail' },
+  gingerbeer: { name: 'Ginger Beer', size: 1000, unit: 'bott. 1 L', cat: 'Mixer cocktail' },
+  cola: { name: 'Coca-Cola (mixer)', size: 1500, unit: 'bott. 1,5 L', cat: 'Mixer cocktail' },
+  redbull: { name: 'Red Bull', size: 250, unit: 'latt. 250 ml', cat: 'Mixer cocktail' },
+  bibite: { name: 'Analcolici / Bibite extra', size: 1500, unit: 'bott. 1,5 L', cat: 'Analcolici extra' }
+};
+
+// ==================== STATO LOCALE ====================
+const LOCAL_KEY = 'drinkount_local_' + PARTY_ID;
+let state = {
+  id: '',
+  profilo: 'standard',
+  drinks: { gintonic: 1 }
+};
+let cachedVotes = [];
+let lastShoppingText = '';
+
+function loadLocalVote() {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    state.id = saved.id || '';
+    state.profilo = saved.profilo || 'standard';
+    state.drinks = saved.drinks || {};
+    document.getElementById('nomeInput').value = saved.nome || '';
+    document.getElementById('brindisiCheck').checked = saved.brindisi !== false;
+    document.getElementById('noteInput').value = saved.note || '';
+    document.getElementById('editBanner').classList.remove('hidden');
+  } catch (_) {}
+}
+
+function renderProfiles() {
+  const box = document.getElementById('profilesBox');
+  box.innerHTML = '';
+  PROFILES.forEach(p => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'pill' + (state.profilo === p.id ? ' active' : '');
+    el.innerHTML = `<strong>${p.label}</strong><span>${p.desc}</span>`;
+    el.onclick = () => {
+      state.profilo = p.id;
+      if (p.onlySoft) state.drinks = { analcolici: 1 };
+      renderProfiles();
+      renderDrinks();
+    };
+    box.appendChild(el);
+  });
+}
+
+function renderDrinks() {
+  const box = document.getElementById('drinksBox');
+  const onlySoft = (PROFILES.find(p => p.id === state.profilo) || {}).onlySoft;
+  box.innerHTML = '';
+  DRINKS.forEach(d => {
+    const w = state.drinks[d.id] || 0;
+    const disabled = onlySoft && !d.soft;
+    const el = document.createElement('div');
+    el.className = 'drink' + (w > 0 ? ' active' : '') + (disabled ? ' disabled' : '');
+    el.innerHTML = `<span>${d.name}</span><span class="badge">${w === 2 ? '2x ★' : w === 1 ? '1x' : '+'}</span>`;
+    el.onclick = () => {
+      if (disabled) return;
+      const next = w === 0 ? 1 : w === 1 ? 2 : 0;
+      if (next === 0) delete state.drinks[d.id]; else state.drinks[d.id] = next;
+      renderDrinks();
+    };
+    box.appendChild(el);
+  });
+}
+
+document.getElementById('newPersonLink').onclick = (e) => {
+  e.preventDefault();
+  localStorage.removeItem(LOCAL_KEY);
+  state = { id: '', profilo: 'standard', drinks: { gintonic: 1 } };
+  document.getElementById('nomeInput').value = '';
+  document.getElementById('noteInput').value = '';
+  document.getElementById('editBanner').classList.add('hidden');
+  document.getElementById('voteMsg').textContent = '';
+  renderProfiles();
+  renderDrinks();
+};
+
+// ==================== INVIO E LETTURA GOOGLE SHEET ====================
+async function submitVote() {
+  const msg = document.getElementById('voteMsg');
+  msg.className = '';
+  const nome = document.getElementById('nomeInput').value.trim();
+  if (!nome) {
+    msg.className = 'err-msg';
+    msg.textContent = 'Inserisci il tuo nome prima di inviare.';
+    return;
+  }
+
+  const drinksCopy = { ...state.drinks };
+  if (Object.keys(drinksCopy).length === 0) drinksCopy.analcolici = 1;
+
+  const payload = {
+    action: 'upsert',
+    id: state.id || undefined,
+    party: PARTY_ID,
+    nome,
+    profilo: state.profilo,
+    drinks: drinksCopy,
+    brindisi: document.getElementById('brindisiCheck').checked,
+    note: document.getElementById('noteInput').value.trim()
+  };
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Salvataggio...';
+
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Errore sconosciuto');
+
+    state.id = data.id;
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...payload, id: data.id }));
+    document.getElementById('editBanner').classList.remove('hidden');
+    msg.className = 'ok-msg';
+    msg.textContent = data.mode === 'updated'
+      ? 'Voto aggiornato con successo!'
+      : 'Voto salvato! Grazie 🎉';
+  } catch (err) {
+    msg.className = 'err-msg';
+    msg.textContent = 'Errore durante il salvataggio: ' + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Invia il mio voto';
+  }
+}
+
+async function fetchVotes() {
+  const status = document.getElementById('adminStatus');
+  status.textContent = 'Caricamento voti dal Google Sheet...';
+  try {
+    const res = await fetch(`${SCRIPT_URL}?party=${encodeURIComponent(PARTY_ID)}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Errore lettura');
+    cachedVotes = data.votes || [];
+    status.textContent = `Sincronizzato: ${cachedVotes.length} risposte ricevute.`;
+    renderParticipants();
+    runMonteCarlo();
+  } catch (err) {
+    status.textContent = 'Errore lettura: ' + err.message;
+  }
+}
+
+async function deleteVote(id) {
+  if (!confirm('Eliminare questa risposta?')) return;
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'delete', party: PARTY_ID, id })
+    });
+    fetchVotes();
+  } catch (err) {
+    alert('Errore eliminazione: ' + err.message);
+  }
+}
+
+function renderParticipants() {
+  document.getElementById('voteCount').textContent = cachedVotes.length;
+  const box = document.getElementById('participantsList');
+  if (cachedVotes.length === 0) {
+    box.innerHTML = '<div class="muted">Nessun voto ancora ricevuto.</div>';
+    return;
+  }
+  box.innerHTML = '';
+  cachedVotes.forEach(v => {
+    const p = PROFILES.find(x => x.id === v.profilo);
+    const chosen = Object.entries(v.drinks || {}).map(([k, w]) => {
+      const d = DRINKS.find(x => x.id === k);
+      return (d ? d.name : k) + (w > 1 ? ' ★' : '');
+    }).join(', ');
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `
+      <div>
+        <strong>${v.nome}</strong> <span class="muted">(${p ? p.label : v.profilo}${v.brindisi ? ' + brindisi' : ''})</span>
+        <div class="muted">${chosen || '—'}${v.note ? ' · Note: ' + v.note : ''}</div>
+      </div>
+      <button class="btn btn-danger" type="button">Elimina</button>
+    `;
+    row.querySelector('button').onclick = () => deleteVote(v.id);
+    box.appendChild(row);
+  });
+}
+
+// ==================== MONTE CARLO ====================
+function triSample(min, mode, max) {
+  const u = Math.random();
+  const c = (mode - min) / (max - min);
+  if (u < c) return min + Math.sqrt(u * (max - min) * (mode - min));
+  return max - Math.sqrt((1 - u) * (max - min) * (max - mode));
+}
+function randNormal() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+function percentile(sorted, p) {
+  if (sorted.length === 0) return 0;
+  const idx = Math.floor((sorted.length - 1) * p);
+  return sorted[idx];
+}
+
+function runMonteCarlo() {
+  const listEl = document.getElementById('shoppingList');
+  if (cachedVotes.length === 0) {
+    listEl.innerHTML = '<div class="muted">Servono almeno 1–2 voti per stimare la spesa.</div>';
+    return;
+  }
+
+  const targetN = Math.max(1, parseInt(document.getElementById('targetN').value, 10) || cachedVotes.length);
+  const ci = parseFloat(document.getElementById('ciLevel').value) || 0.90;
+  const corrSigma = Math.max(0, (parseFloat(document.getElementById('corrLevel').value) || 0) / 100);
+  const pLow = (1 - ci) / 2;
+  const pHigh = 1 - pLow;
+  const ITER = 5000;
+
+  const totals = {};
+  Object.keys(INGREDIENTS).forEach(k => { totals[k] = []; });
+
+  for (let it = 0; it < ITER; it++) {
+    const mult = Math.max(0.5, 1 + randNormal() * corrSigma);
+    const ml = {};
+    Object.keys(INGREDIENTS).forEach(k => { ml[k] = 0; });
+
+    for (let j = 0; j < targetN; j++) {
+      const voter = cachedVotes[j < cachedVotes.length ? j : Math.floor(Math.random() * cachedVotes.length)];
+      const prof = PROFILES.find(x => x.id === voter.profilo) || PROFILES[2];
+      const D = Math.max(0, Math.round(triSample(prof.min, prof.mode, prof.max) * mult));
+
+      if (voter.brindisi) ml.prosecco += 125;
+
+      if (prof.onlySoft) {
+        ml.bibite += D * 250;
+        continue;
+      }
+
+      const entries = Object.entries(voter.drinks || {});
+      const pool = entries.length ? entries : [['analcolici', 1]];
+      const wSum = pool.reduce((s, [, w]) => s + w, 0);
+
+      for (let d = 0; d < D; d++) {
+        let r = Math.random() * wSum;
+        let pickId = pool[0][0];
+        for (const [id, w] of pool) {
+          r -= w;
+          if (r <= 0) { pickId = id; break; }
+        }
+        const drinkObj = DRINKS.find(x => x.id === pickId);
+        if (!drinkObj) continue;
+        Object.entries(drinkObj.ing).forEach(([ingKey, q]) => {
+          ml[ingKey] += q;
+        });
+      }
+    }
+
+    Object.keys(INGREDIENTS).forEach(k => {
+      totals[k].push(Math.ceil(ml[k] / INGREDIENTS[k].size));
+    });
+  }
+
+  const byCat = {};
+  let waLines = [`Lista spesa Drinkount (${PARTY_ID} · ${targetN} persone · IC ${Math.round(ci * 100)}%)`];
+
+  Object.entries(INGREDIENTS).forEach(([k, info]) => {
+    const arr = totals[k].sort((a, b) => a - b);
+    const low = percentile(arr, pLow);
+    const med = percentile(arr, 0.50);
+    const high = percentile(arr, pHigh);
+    if (high === 0) return;
+    if (!byCat[info.cat]) byCat[info.cat] = [];
+    byCat[info.cat].push({ name: info.name, unit: info.unit, low, med, high });
+  });
+
+  let html = '';
+  Object.entries(byCat).forEach(([cat, items]) => {
+    html += `<div style="margin-top:10px;"><strong>${cat}</strong></div>`;
+    waLines.push('', `*${cat}*`);
+    items.forEach(it => {
+      html += `<div class="row"><span>${it.name} <span class="muted">(${it.unit})</span></span><strong>${it.med} <span class="muted">[${it.low}–${it.high}]</span></strong></div>`;
+      waLines.push(`- ${it.name}: ${it.med} ${it.unit} (range ${it.low}–${it.high})`);
+    });
+  });
+
+  const iceKg = Math.ceil((targetN * 0.45) / 2.5) * 2.5;
+  html += `<div style="margin-top:10px;"><strong>Extra</strong></div>`;
+  html += `<div class="row"><span>Ghiaccio (stima)</span><strong>~${iceKg} kg</strong></div>`;
+  waLines.push('', '*Extra*', `- Ghiaccio: ~${iceKg} kg`);
+
+  listEl.innerHTML = html;
+  lastShoppingText = waLines.join('\n');
+}
+
+// ==================== NAVIGAZIONE & EVENTI ====================
+function showTab(admin) {
+  document.getElementById('tabVote').classList.toggle('active', !admin);
+  document.getElementById('tabAdmin').classList.toggle('active', admin);
+  document.getElementById('viewVote').classList.toggle('hidden', admin);
+  document.getElementById('viewAdmin').classList.toggle('hidden', !admin);
+  if (admin) fetchVotes();
+}
+
+document.getElementById('tabVote').onclick = () => showTab(false);
+document.getElementById('tabAdmin').onclick = () => showTab(true);
+document.getElementById('submitBtn').onclick = submitVote;
+document.getElementById('refreshBtn').onclick = fetchVotes;
+document.getElementById('targetN').onchange = runMonteCarlo;
+document.getElementById('ciLevel').onchange = runMonteCarlo;
+document.getElementById('corrLevel').onchange = runMonteCarlo;
+
+document.getElementById('copyWaBtn').onclick = () => {
+  const url = `${location.origin}${location.pathname}?party=${encodeURIComponent(PARTY_ID)}`;
+  navigator.clipboard.writeText(url).then(() => alert('Link copiato! Incollalo sul gruppo WhatsApp:\n' + url));
+};
+document.getElementById('copyListBtn').onclick = () => {
+  if (!lastShoppingText) return alert('Nessuna lista generata.');
+  navigator.clipboard.writeText(lastShoppingText).then(() => alert('Lista della spesa copiata!'));
+};
+
+loadLocalVote();
+renderProfiles();
+renderDrinks();
+if (IS_ADMIN) showTab(true);
+</script>
+</body>
+</html>
